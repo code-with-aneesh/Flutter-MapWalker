@@ -20,6 +20,7 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
   LatLng? _selectedLocation;
 
   bool _isLoading = false;
+  bool _showCardsOverlay = false;
   String? _errorMessage;
   List<dynamic> _routes = [];
 
@@ -51,13 +52,7 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
       });
 
       if (routes.isNotEmpty) {
-        if (!mounted) return;
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => RouteCardsScreen(routes: routes),
-          ),
-        );
+        setState(() => _showCardsOverlay = true);
       }
     } catch (e) {
       setState(() {
@@ -115,129 +110,149 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
     }
   }
 
-  void _openRouteCards() {
-    if (_routes.isEmpty) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => RouteCardsScreen(routes: _routes),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              floating: true,
-              centerTitle: true,
-              title: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.directions_walk, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: 8),
-                  const Text('MapWalker', style: TextStyle(fontWeight: FontWeight.bold)),
-                ],
-              ),
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              surfaceTintColor: Colors.transparent,
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                child: InputForm(
-                  selectedLocation: _selectedLocation,
-                  initialCenter: _mapCenter,
-                  distanceKm: _distanceKm,
-                  targetCount: _targetCount,
-                  isLoading: _isLoading,
-                  onDistanceChanged: (val) => setState(() => _distanceKm = val),
-                  onTargetCountChanged: (val) => setState(() => _targetCount = val),
-                  onGenerate: _generateRoutes,
-                  onLocationTapped: (point) {
-                    if (_isLoading) return;
-                    setState(() => _selectedLocation = point);
-                  },
-                  onMyLocation: _getCurrentLocation,
-                ),
-              ),
-            ),
-            if (_isLoading)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+    return Stack(
+      children: [
+        Scaffold(
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          body: SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  floating: true,
+                  centerTitle: true,
+                  title: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text("Exploring graph and calculating routes..."),
+                      Icon(Icons.directions_walk, color: Theme.of(context).colorScheme.primary),
+                      const SizedBox(width: 8),
+                      const Text('MapWalker', style: TextStyle(fontWeight: FontWeight.bold)),
                     ],
                   ),
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  surfaceTintColor: Colors.transparent,
                 ),
-              )
-            else if (_errorMessage != null)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                        const SizedBox(height: 16),
-                        Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                      ],
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    child: InputForm(
+                      selectedLocation: _selectedLocation,
+                      initialCenter: _mapCenter,
+                      distanceKm: _distanceKm,
+                      targetCount: _targetCount,
+                      isLoading: _isLoading,
+                      onDistanceChanged: (val) => setState(() => _distanceKm = val),
+                      onTargetCountChanged: (val) => setState(() => _targetCount = val),
+                      onGenerate: _generateRoutes,
+                      onLocationTapped: (point) {
+                        if (_isLoading) return;
+                        setState(() => _selectedLocation = point);
+                      },
+                      onMyLocation: _getCurrentLocation,
                     ),
                   ),
                 ),
-              )
-            else
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: GestureDetector(
-                  onVerticalDragEnd: (details) {
-                    if (details.primaryVelocity! < -200 && _routes.isNotEmpty) {
-                      _openRouteCards();
-                    }
-                  },
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          _routes.isNotEmpty ? Icons.arrow_upward : Icons.touch_app_outlined,
-                          size: 64,
-                          color: _routes.isNotEmpty ? Theme.of(context).colorScheme.primary : Colors.grey,
+                if (_isLoading)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CircularProgressIndicator(),
+                          SizedBox(height: 16),
+                          Text("Exploring graph and calculating routes..."),
+                        ],
+                      ),
+                    ),
+                  )
+                else if (_errorMessage != null)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                            const SizedBox(height: 16),
+                            Text(
+                              _errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.red),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _routes.isNotEmpty
-                              ? "Swipe up to browse ${_routes.length} routes"
-                              : "Tap the map above to select a start point,\nthen hit Generate.",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: _routes.isNotEmpty ? Theme.of(context).colorScheme.primary : Colors.grey,
-                            fontSize: 16,
-                          ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: GestureDetector(
+                      onVerticalDragEnd: (details) {
+                        if (details.primaryVelocity! < -200 && _routes.isNotEmpty) {
+                          setState(() => _showCardsOverlay = true);
+                        }
+                      },
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              _routes.isNotEmpty ? Icons.arrow_upward : Icons.touch_app_outlined,
+                              size: 64,
+                              color: _routes.isNotEmpty ? Theme.of(context).colorScheme.primary : Colors.grey,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              _routes.isNotEmpty
+                                  ? "Swipe up to browse ${_routes.length} routes"
+                                  : "Tap the map above to select a start point,\nthen hit Generate.",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: _routes.isNotEmpty ? Theme.of(context).colorScheme.primary : Colors.grey,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (_showCardsOverlay)
+          Stack(
+            children: [
+              GestureDetector(
+                onTap: () => setState(() => _showCardsOverlay = false),
+                child: Container(color: Colors.black.withOpacity(0.65)),
+              ),
+              Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Container(
+                    height: MediaQuery.of(context).size.height * 0.85,
+                    width: MediaQuery.of(context).size.width * 0.92,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: RouteCardsScreen(
+                      routes: _routes,
+                      onClose: () => setState(() => _showCardsOverlay = false),
                     ),
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
+            ],
+          ),
+      ],
     );
   }
 }

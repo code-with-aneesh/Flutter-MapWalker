@@ -6,8 +6,13 @@ import 'package:latlong2/latlong.dart';
 
 class RouteCardsScreen extends StatefulWidget {
   final List<dynamic> routes;
+  final VoidCallback onClose;
 
-  const RouteCardsScreen({super.key, required this.routes});
+  const RouteCardsScreen({
+    super.key,
+    required this.routes,
+    required this.onClose,
+  });
 
   @override
   State<RouteCardsScreen> createState() => _RouteCardsScreenState();
@@ -55,22 +60,20 @@ class _RouteCardsScreenState extends State<RouteCardsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: GestureDetector(
-        onVerticalDragEnd: (details) {
-          if (details.primaryVelocity! < -200) {
-            _openInMaps(widget.routes[_currentIndex]);
-          } else if (details.primaryVelocity! > 200) {
-            Navigator.pop(context, _currentIndex);
-          }
-        },
-        child: PageView.builder(
-          controller: _pageController,
-          scrollDirection: Axis.horizontal,
-          itemCount: widget.routes.length,
-          onPageChanged: (index) => setState(() => _currentIndex = index),
-          itemBuilder: (context, index) => _buildRoutePage(index),
-        ),
+    return GestureDetector(
+      onVerticalDragEnd: (details) {
+        if (details.primaryVelocity! < -200) {
+          _openInMaps(widget.routes[_currentIndex]);
+        } else if (details.primaryVelocity! > 200) {
+          widget.onClose();
+        }
+      },
+      child: PageView.builder(
+        controller: _pageController,
+        scrollDirection: Axis.horizontal,
+        itemCount: widget.routes.length,
+        onPageChanged: (index) => setState(() => _currentIndex = index),
+        itemBuilder: (context, index) => _buildRoutePage(index),
       ),
     );
   }
