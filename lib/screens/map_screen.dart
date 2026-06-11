@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
 import '../widgets/input_form.dart';
-import '../widgets/route_card.dart';
+import 'route_cards_screen.dart';
 
 class MapWalkerScreen extends StatefulWidget {
   const MapWalkerScreen({super.key});
@@ -23,8 +22,6 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
   bool _isLoading = false;
   String? _errorMessage;
   List<dynamic> _routes = [];
-  Map<String, dynamic>? _generationTimings;
-  List<dynamic> _warnings = [];
 
   Future<void> _generateRoutes() async {
     if (_selectedLocation == null) {
@@ -36,7 +33,6 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
       _isLoading = true;
       _errorMessage = null;
       _routes = [];
-      _warnings = [];
     });
 
     try {
@@ -47,12 +43,22 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
         targetCount: _targetCount.toInt(),
       );
 
+      final routes = generateData['routes'] ?? [];
+
       setState(() {
-        _routes = generateData['routes'] ?? [];
-        _warnings = generateData['warnings'] ?? [];
-        _generationTimings = generateData['timings'];
+        _routes = routes;
         _isLoading = false;
       });
+
+      if (routes.isNotEmpty) {
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => RouteCardsScreen(routes: routes),
+          ),
+        );
+      }
     } catch (e) {
       setState(() {
         _isLoading = false;
@@ -109,12 +115,14 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
     }
   }
 
-  Future<void> _launchUrl(String? urlString) async {
-    if (urlString == null) return;
-    final Uri url = Uri.parse(urlString);
-    if (!await launchUrl(url)) {
-      _showSnackBar('Could not launch Google Maps', isError: true);
-    }
+  void _openRouteCards() {
+    if (_routes.isEmpty) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RouteCardsScreen(routes: _routes),
+      ),
+    );
   }
 
   @override
@@ -193,95 +201,40 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
                   ),
                 ),
               )
-            else if (_routes.isEmpty)
-              const SliverFillRemaining(
+            else
+              SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.touch_app_outlined, size: 64, color: Colors.grey),
-                      SizedBox(height: 16),
-                      Text(
-                        "Tap the map above to select a start point,\nthen hit Generate.",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey, fontSize: 16),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else ...[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "Found ${_routes.length} routes",
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          if (_generationTimings != null)
-                            Chip(
-                              label: Text("${_generationTimings!['total_s']?.toStringAsFixed(2) ?? '0'}s"),
-                              avatar: const Icon(Icons.timer, size: 16),
-                              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-                              side: BorderSide.none,
-                            ),
-                        ],
-                      ),
-                      if (_warnings.isNotEmpty)
-                        Container(
-                          margin: const EdgeInsets.only(top: 12),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.errorContainer,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: _warnings
-                                .map((w) => Text(
-                                      "⚠️ $w",
-                                      style: TextStyle(
-                                        color: Theme.of(context).colorScheme.onErrorContainer,
-                                        fontSize: 13,
-                                      ),
-                                    ))
-                                .toList(),
+                child: GestureDetector(
+                  onVerticalDragEnd: (details) {
+                    if (details.primaryVelocity! < -200 && _routes.isNotEmpty) {
+                      _openRouteCards();
+                    }
+                  },
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _routes.isNotEmpty ? Icons.arrow_upward : Icons.touch_app_outlined,
+                          size: 64,
+                          color: _routes.isNotEmpty ? Theme.of(context).colorScheme.primary : Colors.grey,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          _routes.isNotEmpty
+                              ? "Swipe up to browse ${_routes.length} routes"
+                              : "Tap the map above to select a start point,\nthen hit Generate.",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: _routes.isNotEmpty ? Theme.of(context).colorScheme.primary : Colors.grey,
+                            fontSize: 16,
                           ),
                         ),
-                      const SizedBox(height: 8),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final route = _routes[index];
-                      return RouteCard(
-                        route: route,
-                        index: index,
-                        onTap: route['gmaps_url'] != null
-                            ? () => _launchUrl(route['gmaps_url'])
-                            : null,
-                      );
-                    },
-                    childCount: _routes.length,
-                  ),
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
-            ]
           ],
         ),
       ),
