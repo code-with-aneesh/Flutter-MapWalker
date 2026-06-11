@@ -142,20 +142,13 @@ class _RouteCardsScreenState extends State<RouteCardsScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Flexible(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.layers_outlined, size: 14, color: Colors.grey.shade600),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          "Overlap: ${route['overlap_pct'].toStringAsFixed(1)}%",
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.grey.shade700),
-                        ),
-                      ),
-                    ],
+                Icon(Icons.layers_outlined, size: 14, color: Colors.grey.shade600),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    "Overlap: ${route['overlap_pct'].toStringAsFixed(1)}%",
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.grey.shade700),
                   ),
                 ),
                 const SizedBox(width: 8),
