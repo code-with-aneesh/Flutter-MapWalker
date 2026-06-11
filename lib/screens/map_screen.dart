@@ -6,7 +6,9 @@ import '../widgets/input_form.dart';
 import 'route_cards_screen.dart';
 
 class MapWalkerScreen extends StatefulWidget {
-  const MapWalkerScreen({super.key});
+  final VoidCallback onToggleTheme;
+
+  const MapWalkerScreen({super.key, required this.onToggleTheme});
 
   @override
   State<MapWalkerScreen> createState() => _MapWalkerScreenState();
@@ -130,6 +132,16 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
                       const Text('MapWalker', style: TextStyle(fontWeight: FontWeight.bold)),
                     ],
                   ),
+                  actions: [
+                    IconButton(
+                      icon: Icon(
+                        Theme.of(context).brightness == Brightness.dark
+                            ? Icons.light_mode
+                            : Icons.dark_mode,
+                      ),
+                      onPressed: widget.onToggleTheme,
+                    ),
+                  ],
                   backgroundColor: Theme.of(context).colorScheme.surface,
                   surfaceTintColor: Colors.transparent,
                 ),
@@ -204,7 +216,7 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
                             Icon(
                               _routes.isNotEmpty ? Icons.arrow_upward : Icons.touch_app_outlined,
                               size: 64,
-                              color: _routes.isNotEmpty ? Theme.of(context).colorScheme.primary : Colors.grey,
+                              color: _routes.isNotEmpty ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                             const SizedBox(height: 16),
                             Text(
@@ -213,7 +225,7 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
                                   : "Tap the map above to select a start point,\nthen hit Generate.",
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: _routes.isNotEmpty ? Theme.of(context).colorScheme.primary : Colors.grey,
+                                color: _routes.isNotEmpty ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                                 fontSize: 16,
                               ),
                             ),

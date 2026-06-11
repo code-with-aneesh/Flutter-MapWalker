@@ -108,10 +108,11 @@ class _ZoomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Material(
       elevation: 2,
       shape: const CircleBorder(),
-      color: Colors.white,
+      color: theme.colorScheme.surface,
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onPressed,
@@ -119,7 +120,7 @@ class _ZoomButton extends StatelessWidget {
           width: 36,
           height: 36,
           alignment: Alignment.center,
-          child: Icon(icon, size: 22, color: Colors.black87),
+          child: Icon(icon, size: 22, color: theme.colorScheme.onSurface),
         ),
       ),
     );

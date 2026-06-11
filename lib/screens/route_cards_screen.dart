@@ -142,19 +142,19 @@ class _RouteCardsScreenState extends State<RouteCardsScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Icon(Icons.layers_outlined, size: 14, color: Colors.grey.shade600),
+                Icon(Icons.layers_outlined, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     "Overlap: ${route['overlap_pct'].toStringAsFixed(1)}%",
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   "Swipe up for Maps",
-                  style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6), fontSize: 12),
                 ),
               ],
             ),
@@ -207,7 +207,7 @@ class _RouteCardsScreenState extends State<RouteCardsScreen> {
             const SizedBox(height: 16),
             Text(
               "Swipe down to close",
-              style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.5), fontSize: 13),
             ),
           ],
         ),
