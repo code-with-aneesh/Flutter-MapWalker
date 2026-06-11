@@ -148,7 +148,7 @@ class _RouteCardsScreenState extends State<RouteCardsScreen> {
                   child: Text(
                     "Overlap: ${route['overlap_pct'].toStringAsFixed(1)}%",
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.grey.shade700),
+                    style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
                   ),
                 ),
                 const SizedBox(width: 8),
