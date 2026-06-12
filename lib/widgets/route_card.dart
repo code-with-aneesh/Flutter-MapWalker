@@ -107,6 +107,13 @@ class RouteCard extends StatelessWidget {
                               "${route['distance_km'].toStringAsFixed(2)} km",
                               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500),
                             ),
+                            const SizedBox(width: 10),
+                            Icon(Icons.schedule, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                            const SizedBox(width: 4),
+                            Text(
+                              _formatWalkTime(route['distance_km']),
+                              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500),
+                            ),
                           ],
                         ),
                       ],
@@ -132,9 +139,9 @@ class RouteCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final widgetSize = constraints.maxWidth < constraints.maxHeight
-                          ? constraints.maxWidth
-                          : constraints.maxHeight;
+                      final mapWidth = constraints.maxWidth;
+                      final mapHeight = constraints.maxHeight;
+                      final widgetSize = mapWidth < mapHeight ? mapWidth : mapHeight;
                       final maxSpan = paddedBounds != null
                           ? (paddedBounds.north - paddedBounds.south) > (paddedBounds.east - paddedBounds.west)
                               ? (paddedBounds.north - paddedBounds.south)
@@ -143,7 +150,7 @@ class RouteCard extends StatelessWidget {
                       final zoom = maxSpan > 0
                           ? (log(widgetSize * 360.0 / (maxSpan * 256.0)) / log(2))
                           : 13.0;
-                      final size = constraints.maxWidth;
+                      final size = mapWidth < mapHeight ? mapWidth : mapHeight;
                       return SizedBox(
                         height: size,
                         child: FlutterMap(
@@ -198,6 +205,16 @@ class RouteCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _formatWalkTime(dynamic distanceKm) {
+    final km = (distanceKm as num).toDouble();
+    final totalMinutes = (km / 5.0 * 60).round();
+    final hours = totalMinutes ~/ 60;
+    final minutes = totalMinutes % 60;
+    if (hours == 0) return "${minutes}m";
+    if (minutes == 0) return "${hours}h";
+    return "${hours}h ${minutes}m";
   }
 
   Widget _buildStatChip(BuildContext context, IconData icon, String label) {

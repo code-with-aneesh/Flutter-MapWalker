@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 import '../widgets/input_form.dart';
 import 'route_cards_screen.dart';
@@ -15,6 +17,10 @@ class MapWalkerScreen extends StatefulWidget {
 }
 
 class _MapWalkerScreenState extends State<MapWalkerScreen> {
+  static const String _routesKey = 'last_generated_routes';
+  static const String _savedLatKey = 'last_lat';
+  static const String _savedLonKey = 'last_lon';
+
   double _distanceKm = 5.0;
   double _targetCount = 10.0;
 
@@ -25,6 +31,38 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
   bool _showCardsOverlay = false;
   String? _errorMessage;
   List<dynamic> _routes = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedState();
+  }
+
+  Future<void> _loadSavedState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_routesKey);
+    final lat = prefs.getDouble(_savedLatKey);
+    final lon = prefs.getDouble(_savedLonKey);
+    setState(() {
+      if (saved != null) _routes = jsonDecode(saved);
+      if (lat != null && lon != null) {
+        final loc = LatLng(lat, lon);
+        _mapCenter = loc;
+        _selectedLocation = loc;
+      }
+    });
+  }
+
+  Future<void> _saveLocation(LatLng loc) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_savedLatKey, loc.latitude);
+    await prefs.setDouble(_savedLonKey, loc.longitude);
+  }
+
+  Future<void> _saveRoutes(List<dynamic> routes) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_routesKey, jsonEncode(routes));
+  }
 
   Future<void> _generateRoutes() async {
     if (_selectedLocation == null) {
@@ -52,6 +90,11 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
         _routes = routes;
         _isLoading = false;
       });
+
+      if (routes.isNotEmpty) {
+        _saveRoutes(routes);
+        _saveLocation(_selectedLocation!);
+      }
 
       if (routes.isNotEmpty) {
         setState(() => _showCardsOverlay = true);
@@ -239,30 +282,36 @@ class _MapWalkerScreenState extends State<MapWalkerScreen> {
           ),
         ),
         if (_showCardsOverlay)
-          Stack(
-            children: [
-              GestureDetector(
-                onTap: () => setState(() => _showCardsOverlay = false),
-                child: Container(color: Colors.black.withOpacity(0.65)),
-              ),
-              Center(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: Container(
-                    height: MediaQuery.of(context).size.height * 0.85,
-                    width: MediaQuery.of(context).size.width * 0.92,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: RouteCardsScreen(
-                      routes: _routes,
-                      onClose: () => setState(() => _showCardsOverlay = false),
+          PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) setState(() => _showCardsOverlay = false);
+            },
+            child: Stack(
+              children: [
+                GestureDetector(
+                  onTap: () => setState(() => _showCardsOverlay = false),
+                  child: Container(color: Colors.black.withOpacity(0.65)),
+                ),
+                Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: Container(
+                      height: MediaQuery.of(context).size.height * 0.85,
+                      width: MediaQuery.of(context).size.width * 0.92,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: RouteCardsScreen(
+                        routes: _routes,
+                        onClose: () => setState(() => _showCardsOverlay = false),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
       ],
     );

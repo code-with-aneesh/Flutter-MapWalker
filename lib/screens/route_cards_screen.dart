@@ -58,13 +58,21 @@ class _RouteCardsScreenState extends State<RouteCardsScreen> {
     return coords;
   }
 
+  String _formatWalkTime(dynamic distanceKm) {
+    final km = (distanceKm as num).toDouble();
+    final totalMinutes = (km / 5.0 * 60).round();
+    final hours = totalMinutes ~/ 60;
+    final minutes = totalMinutes % 60;
+    if (hours == 0) return "${minutes}m";
+    if (minutes == 0) return "${hours}h";
+    return "${hours}h ${minutes}m";
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onVerticalDragEnd: (details) {
-        if (details.primaryVelocity! < -200) {
-          _openInMaps(widget.routes[_currentIndex]);
-        } else if (details.primaryVelocity! > 200) {
+        if (details.primaryVelocity! > 200) {
           widget.onClose();
         }
       },
@@ -105,16 +113,6 @@ class _RouteCardsScreenState extends State<RouteCardsScreen> {
       center = const LatLng(19.1663, 72.8526);
     }
 
-    final size = MediaQuery.of(context).size;
-    final maxSpan = paddedBounds != null
-        ? (paddedBounds.north - paddedBounds.south) > (paddedBounds.east - paddedBounds.west)
-            ? (paddedBounds.north - paddedBounds.south)
-            : (paddedBounds.east - paddedBounds.west)
-        : 0.0;
-    final zoom = maxSpan > 0
-        ? (log(size.height * 360.0 / (maxSpan * 256.0)) / log(2))
-        : 13.0;
-
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
@@ -130,12 +128,26 @@ class _RouteCardsScreenState extends State<RouteCardsScreen> {
                       .titleLarge
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
-                Text(
-                  "${route['distance_km'].toStringAsFixed(2)} km",
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
+                Row(
+                  children: [
+                    Text(
+                      "${route['distance_km'].toStringAsFixed(2)} km",
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    const SizedBox(width: 10),
+                    Icon(Icons.schedule, size: 16, color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 4),
+                    Text(
+                      _formatWalkTime(route['distance_km']),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -151,63 +163,96 @@ class _RouteCardsScreenState extends State<RouteCardsScreen> {
                     style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  "Swipe up for Maps",
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6), fontSize: 12),
-                ),
               ],
             ),
             const SizedBox(height: 16),
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: FlutterMap(
-                  options: MapOptions(
-                    initialCenter: center,
-                    initialZoom: zoom.clamp(10, 18),
-                    interactionOptions:
-                        const InteractionOptions(flags: InteractiveFlag.none),
-                  ),
-                  children: [
-                    TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.mapwalker.app',
-                    ),
-                    if (hasPath)
-                      PolylineLayer(
-                        polylines: [
-                          Polyline(
-                            points: routePoints,
-                            color: Theme.of(context).colorScheme.primary,
-                            strokeWidth: 5,
-                          ),
-                        ],
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final mapWidth = constraints.maxWidth;
+                    final mapHeight = constraints.maxHeight;
+                    final widgetSize = mapWidth < mapHeight ? mapWidth : mapHeight;
+                    final maxSpan = paddedBounds != null
+                        ? (paddedBounds.north - paddedBounds.south) > (paddedBounds.east - paddedBounds.west)
+                            ? (paddedBounds.north - paddedBounds.south)
+                            : (paddedBounds.east - paddedBounds.west)
+                        : 0.0;
+                    final zoom = maxSpan > 0
+                        ? (log(widgetSize * 360.0 / (maxSpan * 256.0)) / log(2))
+                        : 13.0;
+                    return FlutterMap(
+                      options: MapOptions(
+                        initialCenter: center,
+                        initialZoom: zoom.clamp(10, 18),
+                        interactionOptions:
+                            const InteractionOptions(flags: InteractiveFlag.none),
                       ),
-                    if (hasPath)
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: routePoints.first,
-                            width: 30,
-                            height: 30,
-                            child: const Icon(
-                              Icons.circle,
-                              color: Colors.green,
-                              size: 20,
-                            ),
+                      children: [
+                        TileLayer(
+                          urlTemplate:
+                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.mapwalker.app',
+                        ),
+                        if (hasPath)
+                          PolylineLayer(
+                            polylines: [
+                              Polyline(
+                                points: routePoints,
+                                color: Theme.of(context).colorScheme.primary,
+                                strokeWidth: 5,
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                  ],
+                        if (hasPath)
+                          MarkerLayer(
+                            markers: [
+                              Marker(
+                                point: routePoints.first,
+                                width: 30,
+                                height: 30,
+                                child: const Icon(
+                                  Icons.circle,
+                                  color: Colors.green,
+                                  size: 20,
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              "Swipe down to close",
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.5), fontSize: 13),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: widget.onClose,
+                    icon: const Icon(Icons.close, size: 18),
+                    label: const Text("Close"),
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => _openInMaps(route),
+                    icon: const Icon(Icons.map_outlined, size: 18),
+                    label: const Text("Open in Maps"),
+                    style: FilledButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

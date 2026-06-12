@@ -39,6 +39,7 @@ dependencies:
   flutter_map: ^6.1.0     # Adds the map widget
   latlong2: ^0.9.0        # Handles coordinate math
   geolocator: ^12.0.0     # GPS location
+  shared_preferences: ^2.2.2  # Local storage for caching routes
 
 dev_dependencies:
   flutter_test:
